@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - codex/ble-pr58
   pull_request:
   workflow_dispatch:
 
@@ -39,6 +40,20 @@ jobs:
           python3 scripts/verify_manifest.py resolved-manifest.yml
           # Inactive simulation groups are intentionally not cloned by west update.
           west manifest --freeze --active-only -o frozen-manifest.yml
+
+      - name: Backport Zephyr PR 58 onto the pinned DYA base
+        shell: bash
+        run: |
+          set -euo pipefail
+          zephyr_dir=$(west list zephyr -f '{abspath}')
+          test "$(git -C "$zephyr_dir" rev-parse HEAD)" = 7c6b4cc486ecb41a68d9c2b1def2bb3178fbb826
+          patches=("$GITHUB_WORKSPACE/patches/zephyr-b2aee46-connection-update.patch"
+                   "$GITHUB_WORKSPACE/patches/zephyr-10ba6d0-prepare-pipeline.patch")
+          git -C "$zephyr_dir" apply --check "${patches[@]}"
+          git -C "$zephyr_dir" apply "${patches[@]}"
+          git -C "$zephyr_dir" diff --check
+          git -C "$zephyr_dir" diff > "$GITHUB_WORKSPACE/applied-zephyr.patch"
+          test -s applied-zephyr.patch
 
       - name: Build
         shell: bash
@@ -93,6 +108,7 @@ jobs:
           path: |
             resolved-manifest.yml
             frozen-manifest.yml
+            applied-zephyr.patch
             build-all.log
             build/**/stdout_and_stderr.log
             build/**/zephyr/.config
@@ -116,3 +132,16 @@ jobs:
         with:
           name: firmware
           path: artifacts
+
+      - name: Pair Central UF2 and ELF for crash analysis
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Cygnus-R-BLE-PR58
+          if-no-files-found: error
+          include-hidden-files: true
+          path: |
+            build/Cygnus_R/zephyr/zmk.uf2
+            build/Cygnus_R/zephyr/zmk.elf
+            build/Cygnus_R/zephyr/.config
+            frozen-manifest.yml
+            applied-zephyr.patch

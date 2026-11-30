@@ -37,6 +37,12 @@ def main():
                 "CONFIG_PMW3610_INVERT_Y": "y",
                 "CONFIG_BT_PERIPHERAL_PREF_MIN_INT": "6",
                 "CONFIG_BT_PERIPHERAL_PREF_MAX_INT": "12",
+                "CONFIG_BT_LL_SW_SPLIT": "y",
+                "CONFIG_BT_CTLR_ASSERT_OVERHEAD_START": "y",
+                "CONFIG_SOC_FLASH_NRF_PARTIAL_ERASE": "n",
+                "CONFIG_ZMK_STUDIO": "y",
+                "CONFIG_ZMK_WATCHDOG_FATAL_DETECT": "y",
+                "CONFIG_ZMK_WATCHDOG_STUDIO_RPC": "y",
             }.items():
                 require_config(config, symbol, expected)
         print(f"PASS: Cygnus_{half} wakeup, preserved connection defaults, no settings reset.")
